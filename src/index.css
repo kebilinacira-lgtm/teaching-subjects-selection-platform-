@@ -1,0 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@405;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Cairo", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer utilities {
+  .premium-card-glow {
+    box-shadow: 0 10px 30px -10px rgba(16, 185, 129, 0.12), 0 1px 3px rgba(16, 185, 129, 0.05);
+  }
+  .premium-glow-amber {
+    box-shadow: 0 10px 30px -10px rgba(245, 158, 11, 0.15);
+  }
+  .premium-glow-indigo {
+    box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.15);
+  }
+  .glass-header {
+    background-color: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+  }
+}
+
+/* 🖨️ Professional Printing Optimization Stylesheet */
+@media print {
+  /* Hide every non-printable elements by default */
+  body * {
+    visibility: hidden;
+  }
+  
+  /* Make the exact printable sheet area AND the department head print report visible and occupy the full printed page */
+  #printable-area, #printable-area *,
+  .print\:block, .print\:block * {
+    visibility: visible !important;
+  }
+  
+  #printable-area, .print\:block {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: white !important;
+    color: #000000 !important;
+  }
+  
+  /* Ensure background colors and graphics are preserved if supported */
+  tr, td, th {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Force system hidden utilities to disappear cleanly */
+  .print\:hidden, [class*="print:hidden"], button, .bg-slate-950\/75, [class*="backdrop-blur"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
+}

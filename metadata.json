@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Remix: Teaching Subjects Selection Platform",
+  "description": "A specialized platform for the Faculty of Mathematics and Matter Sciences at Kasdi Merbah University, Ouargla, enabling teachers to select preferred subjects and class formats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "short_name": "بوابة الرغبات",
+  "name": "البوابة الرقمية لاختيار مقاييس الكلية البيداغوجية",
+  "description": "منصة رقمية بيداغوجية تفاعلية حديثة مخصصة لأساتذة كلية الرياضيات وعلوم المادة لتسجيل رغبات المقاييس.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#093325",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/color/192/000000/university.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://img.icons8.com/color/512/000000/university.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
