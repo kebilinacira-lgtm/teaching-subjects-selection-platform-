@@ -432,8 +432,23 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
       const needsTransS2 = specialtyHasTransversalS2 && !hasSelectedMathTransversalS2;
       return !needsTransS1 && !needsTransS2;
     }
+    if (selectedDept === 'chemistry') {
+      const needsFundS1 = specialtyHasFundamentalS1 && !hasSelectedChemistryFundamentalS1;
+      const needsFundS2 = specialtyHasFundamentalS2 && !hasSelectedChemistryFundamentalS2;
+      return !needsFundS1 && !needsFundS2;
+    }
     return true;
-  }, [selectedDept, specialtyHasTransversalS1, hasSelectedMathTransversalS1, specialtyHasTransversalS2, hasSelectedMathTransversalS2]);
+  }, [
+    selectedDept,
+    specialtyHasTransversalS1,
+    hasSelectedMathTransversalS1,
+    specialtyHasTransversalS2,
+    hasSelectedMathTransversalS2,
+    specialtyHasFundamentalS1,
+    hasSelectedChemistryFundamentalS1,
+    specialtyHasFundamentalS2,
+    hasSelectedChemistryFundamentalS2
+  ]);
 
   // Categorize or filter subjects depending on the active tab in Step 2
   const displayedSubjects = useMemo(() => {
@@ -543,6 +558,29 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
     }
   };
 
+  // Safe category state reconciliation when other categories become locked
+  React.useEffect(() => {
+    if (!isOtherCategoriesUnlocked && selectedCategoryType === 'other') {
+      setSelectedCategoryType('fondamentale');
+      let allForSpec = subjects.filter(s => s.specialtyId === selectedSpec);
+      if (selectedSemesterTab === 'S1') {
+        allForSpec = allForSpec.filter(s => s.semester.includes('الأول') || s.semester.includes('S1'));
+      } else if (selectedSemesterTab === 'S2') {
+        allForSpec = allForSpec.filter(s => s.semester.includes('الثاني') || s.semester.includes('S2'));
+      }
+      const matches = selectedDept === 'math'
+        ? allForSpec.filter(s => s.category === 'transversal')
+        : allForSpec.filter(s => s.category === 'fondamentale');
+      if (matches.length > 0) {
+        setSelectedSubj(matches[0].id);
+        setSessionTypes([matches[0].allowedTypes[0]]);
+      } else {
+        setSelectedSubj('');
+        setSessionTypes([]);
+      }
+    }
+  }, [isOtherCategoriesUnlocked, selectedCategoryType, selectedDept, selectedSpec, selectedSemesterTab, subjects]);
+
   // Profile Validation (Step 1 -> 2)
   const validateProfile = () => {
     const errs: { [key: string]: string } = {};
@@ -550,14 +588,18 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
       errs.teacherId = 'يرجى تحديد اسمك الأكاديمي أولاً للتأكد من هوية الأساتذة المصرح لهم كلياً بالكلية.';
     }
     if (!teacherName.trim()) {
-      errs.name = 'يرجى إكمال تحديد الاسم واللقب والتدقيق الإداري مسبقاً.';
+      errs.name = selectedTeacherId === 'external' 
+        ? 'يرجى إدخال اسمك الكريم ورتبتكم الأكاديمية لتسجيل الطلب للأساتذة المتعاقدين.'
+        : 'يرجى إكمال تحديد الاسم واللقب والتدقيق الإداري مسبقاً.';
     }
     
     // Mandate professional email entry manually
     if (!teacherEmail.trim()) {
-      errs.email = 'البريد الإلكتروني الأكاديمي المهني مطلوب إجبارياً للتحقق من هوية صاحب الطلب.';
-    } else if (!teacherEmail.trim().toLowerCase().endsWith('@univ-ouargla.dz')) {
+      errs.email = 'البريد الإلكتروني مطلوب إجبارياً للتواصل وإيداع الطلب.';
+    } else if (selectedTeacherId !== 'external' && !teacherEmail.trim().toLowerCase().endsWith('@univ-ouargla.dz')) {
       errs.email = 'يجب أن يكون البريد الإلكتروني الأكاديمي رسمياً تابعاً لجامعة ورقلة وينتهي بالامتداد الموثق @univ-ouargla.dz';
+    } else if (selectedTeacherId === 'external' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(teacherEmail.trim())) {
+      errs.email = 'يرجى إدخال بريد إلكتروني صحيح وصالح للتواصل بشكل موثق.';
     }
 
     // Mandate contact mobile phone number manually
@@ -933,28 +975,38 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                       onChange={(e) => {
                         const val = e.target.value;
                         setSelectedTeacherId(val);
-                        const found = OFFICIAL_TEACHERS.find(t => t.id === val);
-                        if (found) {
-                          setTeacherName(found.name);
-                          setTeacherGrade(found.grade);
-                          setTeacherEmail(found.email);
-                          if (errors.teacherId) {
-                            setErrors({});
-                          }
-                          // Lookup pre-existing records to pre-fill their telephone number too!
-                          const prevSel = (selections || []).find(
-                            s => s.teacherEmail.trim().toLowerCase() === found.email.trim().toLowerCase()
-                          );
-                          if (prevSel && prevSel.teacherPhone) {
-                            setTeacherPhone(prevSel.teacherPhone);
-                          } else {
-                            setTeacherPhone('');
-                          }
-                        } else {
+                        if (val === 'external') {
                           setTeacherName('');
                           setTeacherGrade('mca');
                           setTeacherEmail('');
                           setTeacherPhone('');
+                          if (errors.teacherId) {
+                            setErrors({});
+                          }
+                        } else {
+                          const found = OFFICIAL_TEACHERS.find(t => t.id === val);
+                          if (found) {
+                            setTeacherName(found.name);
+                            setTeacherGrade(found.grade);
+                            setTeacherEmail(found.email);
+                            if (errors.teacherId) {
+                              setErrors({});
+                            }
+                            // Lookup pre-existing records to pre-fill their telephone number too!
+                            const prevSel = (selections || []).find(
+                              s => s.teacherEmail.trim().toLowerCase() === found.email.trim().toLowerCase()
+                            );
+                            if (prevSel && prevSel.teacherPhone) {
+                              setTeacherPhone(prevSel.teacherPhone);
+                            } else {
+                              setTeacherPhone('');
+                            }
+                          } else {
+                            setTeacherName('');
+                            setTeacherGrade('mca');
+                            setTeacherEmail('');
+                            setTeacherPhone('');
+                          }
                         }
                       }}
                       className={`w-full bg-white border px-3.5 py-3 rounded-xl text-xs font-bold focus:outline-none focus:ring-1 ${
@@ -964,6 +1016,7 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                       }`}
                     >
                       <option value="">-- اضغط واختر اسمك واللقب لتوثيق الجلسة (مثال: سعيدي مختار) --</option>
+                      <option value="external" className="text-indigo-600 font-extrabold bg-indigo-50">➕ أستاذ متعاقد / خارجي (غير مدرج بالقائمة الرسمية)</option>
                       {OFFICIAL_TEACHERS.map(t => (
                         <option key={t.id} value={t.id}>
                           {t.name} (رتبة: {GRADES.find(g => g.value === t.grade)?.label || t.grade.toUpperCase()})
@@ -974,6 +1027,55 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                   {errors.teacherId && <p className="text-[11px] text-red-500 font-bold flex items-center gap-0.5"><AlertCircle className="w-3.5 h-3.5" /> {errors.teacherId}</p>}
                 </div>
 
+                {/* If external teacher, prompt for Name and Academic Grade manually */}
+                {selectedTeacherId === 'external' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-indigo-50/40 p-4 rounded-2xl border border-indigo-150/80 animate-fade-in">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-black text-indigo-950 block flex items-center gap-1">
+                        <span>الاسم واللقب للأستاذ الخارجي / المتعاقد:</span>
+                        <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={teacherName}
+                        onChange={(e) => {
+                          setTeacherName(e.target.value);
+                          if (errors.name) setErrors(prev => ({ ...prev, name: '' }));
+                        }}
+                        placeholder="أدخل اسمك واللقب كاملاً (مثال: أ. بلعربي سمير)"
+                        className={`w-full bg-white border px-3.5 py-2.5 rounded-xl text-xs font-bold focus:outline-none focus:ring-1 ${
+                          errors.name 
+                            ? 'border-red-350 focus:ring-red-500 bg-red-50/10' 
+                            : 'border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 text-slate-850'
+                        }`}
+                      />
+                      {errors.name && (
+                        <p className="text-[10px] text-red-500 font-bold mt-1 flex items-center gap-0.5">
+                          <AlertCircle className="w-3 h-3" /> {errors.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-black text-indigo-950 block flex items-center gap-1">
+                        <span>الرتبة الأكاديمية الحالية (لتحديد النصاب القانوني):</span>
+                        <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={teacherGrade}
+                        onChange={(e) => {
+                          setTeacherGrade(e.target.value);
+                        }}
+                        className="w-full bg-white border border-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      >
+                        {GRADES.map(g => (
+                          <option key={g.value} value={g.value}>{g.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
                 {/* Dynamic verified details pane & manual entry of Email / Phone */}
                 {selectedTeacherId && (
                   <div className="bg-slate-50 rounded-2xl p-5 border border-slate-250 space-y-4 animate-fade-in relative overflow-hidden">
@@ -983,8 +1085,8 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                         <FileSignature className="w-4 h-4 text-emerald-600" />
                         <span>يرجى استكمال معلومات الاتصال والمطابقة الشخصية للتأكيد:</span>
                       </span>
-                      <span className="bg-emerald-100 text-emerald-855 px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold">
-                        KMU ACCREDITED
+                      <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold ${selectedTeacherId === 'external' ? 'bg-indigo-100 text-indigo-805' : 'bg-emerald-100 text-emerald-855'}`}>
+                        {selectedTeacherId === 'external' ? 'EXTERNAL GUEST' : 'KMU ACCREDITED'}
                       </span>
                     </div>
 
@@ -993,7 +1095,7 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                       <div className="space-y-1.5">
                         <label className="text-[11px] font-extrabold text-slate-755 block flex items-center gap-1">
                           <Mail className="w-3.5 h-3.5 text-slate-400" />
-                          <span>البريد الإلكتروني المهني الأكاديمي:</span>
+                          <span>البريد الإلكتروني للتواصل والمراسلات:</span>
                           <span className="text-red-500">*</span>
                         </label>
                         <input
@@ -1004,7 +1106,7 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                             setTeacherEmail(e.target.value);
                             if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
                           }}
-                          placeholder="k.said@univ-ouargla.dz"
+                          placeholder={selectedTeacherId === 'external' ? "youraddress@gmail.com" : "k.said@univ-ouargla.dz"}
                           className={`w-full bg-white border px-3.5 py-2.5 rounded-xl text-xs font-bold font-mono focus:outline-none focus:ring-1 ${
                             errors.email 
                               ? 'border-red-350 focus:ring-red-500 bg-red-50/10 text-red-950' 
@@ -1016,7 +1118,11 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                             <AlertCircle className="w-3 h-3" /> {errors.email}
                           </p>
                         ) : (
-                          <p className="text-[10px] text-slate-400 font-medium">مطلوب البريد الجامعي الموثق لإرسال بطاقة الرغبات لأقسام التخصص المعني.</p>
+                          <p className="text-[10px] text-slate-400 font-medium">
+                            {selectedTeacherId === 'external' 
+                              ? 'يرجى إدراج بريد إلكتروني تفاعلي صالح للتواصل معكم وإشعاركم فور دراسة ومصادقة اللجنة.'
+                              : 'مطلوب البريد الجامعي الموثق لإرسال بطاقة الرغبات لأقسام التخصص المعني.'}
+                          </p>
                         )}
                       </div>
 
@@ -1277,15 +1383,20 @@ export default function InteractiveForm({ selections, onAddSelection, onSuccess,
                           : 'نسهل على الأساتذة الانتقاء ونحث على تدريس المواد الأساسية أولاً لتجنب لجوء رؤساء الأقسام للتعيين الإجباري.'}
                       </p>
                     </div>
-                    {isOtherCategoriesUnlocked ? (
-                      <span className="bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 rounded-full px-3 py-1 text-[10px] flex items-center gap-1.5 animate-fade-in">
+                    {selectedDept === 'common_core' || selectedDept === 'physics' ? (
+                      <span className="bg-emerald-50 text-emerald-800 font-bold border border-emerald-250 rounded-full px-3 py-1 text-[10px] flex items-center gap-1.5 animate-fade-in">
+                        <Unlock className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>مرن: كافة الفئات والأقسام مفعلة ومفتوحة بالاختيار الحر</span>
+                      </span>
+                    ) : isOtherCategoriesUnlocked ? (
+                      <span className="bg-emerald-50 text-emerald-800 font-bold border border-emerald-250 rounded-full px-3 py-1 text-[10px] flex items-center gap-1.5 animate-fade-in">
                         <Unlock className="w-3.5 h-3.5 text-emerald-600" />
                         <span>مفتوح: تم تمكين الفئات الفرعية</span>
                       </span>
                     ) : (
                       <span className="bg-rose-50 text-rose-800 font-bold border border-rose-200 rounded-full px-3 py-1 text-[10px] flex items-center gap-1.5 animate-pulse">
                         <Lock className="w-3.5 h-3.5 text-rose-600" />
-                        <span>{selectedDept === 'math' ? 'شرط معلق: اختر مادة افقية للبدء وتطبق على كلا السداسين الاول والثاني' : 'شرط معلق: اختر مادة أساسية للبدء'}</span>
+                        <span>{selectedDept === 'math' ? 'شرط معلق لقسم الرياضيات: اختر مادة أفقية لكل من السداسيين S1 و S2 لتفعيل البقية' : 'شرط معلق لقسم الكيمياء: اختر مادة أساسية لكل من السداسيين S1 و S2 لتفعيل البقية'}</span>
                       </span>
                     )}
                   </div>

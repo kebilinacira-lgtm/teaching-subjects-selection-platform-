@@ -41,11 +41,18 @@ export const DEPARTMENTS: Department[] = [
 ];
 
 export const GRADES: GradeOption[] = [
+  // فئات الأستاذ المرسم والتعليم العالي
   { value: 'prof', label: 'أستاذ التعليم العالي (Prof)' },
   { value: 'mca', label: 'أستاذ محاضر أ (MCA)' },
   { value: 'mcb', label: 'أستاذ محاضر ب (MCB)' },
   { value: 'maa', label: 'أستاذ مساعد أ (MAA)' },
-  { value: 'mab', label: 'أستاذ مساعد ب (MAB)' }
+  { value: 'mab', label: 'أستاذ مساعد ب (MAB)' },
+  // فئات الأساتذة المتعاقدين والمؤقتين (خارج الكلية / استعانة بيداغوجية)
+  { value: 'doctor_ext', label: 'حامل دكتوراه غير مرسم (PhD Holder - متعاقد)' },
+  { value: 'doctorant', label: 'طالب دكتوراه (Doctorant - مؤقت)' },
+  { value: 'magister', label: 'حامل شهادة ماجستير (Magister - متعاقد)' },
+  { value: 'master_ext', label: 'حامل شهادة ماستر (Master - مؤقت)' },
+  { value: 'engineer', label: 'مهندس دولة (Ingénieur d\'État - مؤقت)' }
 ];
 
 export const SPECIALTIES: Specialty[] = [

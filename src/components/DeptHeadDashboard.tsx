@@ -484,12 +484,17 @@ export default function DeptHeadDashboard({
         const sortedByTime = [...overlappingSelections].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 
         const candidates = overlappingSelections.map(sel => {
-          let gradePoints = 5;
+          let gradePoints = 2;
           if (sel.teacherGrade === 'prof') gradePoints = 45;
           else if (sel.teacherGrade === 'mca') gradePoints = 35;
           else if (sel.teacherGrade === 'mcb') gradePoints = 25;
           else if (sel.teacherGrade === 'maa') gradePoints = 15;
+          else if (sel.teacherGrade === 'doctor_ext') gradePoints = 12; // دكتوراه غير مرسم أعلى من مساعد ب
           else if (sel.teacherGrade === 'mab') gradePoints = 8;
+          else if (sel.teacherGrade === 'magister') gradePoints = 7;
+          else if (sel.teacherGrade === 'doctorant') gradePoints = 5;
+          else if (sel.teacherGrade === 'master_ext') gradePoints = 3;
+          else if (sel.teacherGrade === 'engineer') gradePoints = 3;
 
           // Department specificity score (مواءمة الاختصاص)
           const isDeptMatch = sel.departmentId === sub.departmentId;
